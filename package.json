@@ -1,0 +1,35 @@
+{
+  "name": "pos-merchant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test tests/receipts.test.mjs",
+    "test:e2e": "node --test tests/dashboard.test.mjs",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "test:system": "node --test tests/system/checkout.test.mjs",
+    "directory": "node --env-file-if-exists=.env scripts/directory.ts",
+    "db:dump": "node --env-file-if-exists=.env scripts/dump.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "typescript": "^5.9.3"
+  }
+}
