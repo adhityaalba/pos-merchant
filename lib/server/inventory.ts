@@ -48,7 +48,8 @@ export async function adjustStock(
   }
   if (item.stock === null && kind !== "opening")
     throw new Problem(409, "Catat saldo awal produk terlebih dahulu.");
-  if (item.stock !== null && kind === "opening")
+  if (kind === "opening" && item.stock !== null && (item.stock !== 0 ||
+    (await db.query("SELECT 1 FROM stock_movements WHERE product_id=$1 LIMIT 1", [product])).rowCount))
     throw new Problem(
       409,
       "Saldo awal sudah tersedia. Pilih stok masuk atau stok keluar.",

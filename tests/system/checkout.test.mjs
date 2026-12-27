@@ -1,3 +1,4 @@
+import { firstSale } from "./first-sale.mjs";
 import { recordStock, verifySaleMovement } from "./stock.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -118,9 +119,9 @@ test(
         stdio: ["pipe", "pipe", "pipe"],
       });
     }
-    async function serve(repo, settings, path) {
-      const p = await port(),
-        url = "http://127.0.0.1:" + p;
+    async function serve(repo, settings, path, requestedPort) {
+      const p = requestedPort ?? await port();
+      const url = "http://127.0.0.1:" + p;
       const args =
         repo === "pos-cashier-system"
           ? ["server.mjs"]
@@ -166,16 +167,17 @@ test(
       "/login",
     );
     run("pos-merchant", "scripts/directory.ts", sharedSettings);
+    const cashierPort = await port();
     const merchant = await serve(
       "pos-merchant",
-      { ...sharedSettings, PLATFORM_URL: platform },
+      { ...sharedSettings, PLATFORM_URL: platform, CASHIER_PUBLIC_URL: "http://127.0.0.1:" + cashierPort },
       "/login",
     );
     const other = merchant;
     const pos = await serve(
       "pos-cashier-system",
       { MERCHANT_URL: merchant },
-      "/",
+      "/", cashierPort,
     );
     browser = await chromium.launch(
       process.env.CHROME_BIN
@@ -216,6 +218,9 @@ test(
     await m2.getByRole("button", { name: "Aktifkan merchant" }).click();
     await m2.getByRole("alert").waitFor();
     await activate(m2, other, albaCode, owner2);
+    const albaCashier = await browser.newPage();
+    await firstSale(m2, albaCashier, "KL-" + (firstNumber + 1), account("cashier-alba@example.test"));
+    await albaCashier.close();
     for (const [page, user, name] of [
       [m, owner, "Kedai Adi Lokal"],
       [m2, owner2, "alba"],
@@ -339,7 +344,7 @@ test(
     const branchPath = new URL(m.url()).pathname;
     assert.equal((await m2.goto(other + branchPath)).status(), 404);
     await m2.goto(other + "/dashboard");
-    assert.equal(await m2.locator(".amount").innerText(), "Rp0");
+    assert.equal(await m2.locator(".amount").innerText(), "Rp5.000");
     await verifySaleMovement(m, c, merchant, sent);
     assert.equal((await m2.goto(other + "/nota/" + sent.id)).status(), 404);
     await m.getByRole("link", { name: "Karyawan", exact: true }).click();

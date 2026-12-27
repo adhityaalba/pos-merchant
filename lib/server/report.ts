@@ -19,12 +19,12 @@ export async function ownerReport(version?: string | string[]) {
   const asOf = resolveSnapshot(version, now);
   if (!asOf) notFound();
   if (demo)
-    return readReceipts(
+    return { showSetup: false, ...readReceipts(
       currentOwner().merchantId,
       branches,
       demoPayments(asOf),
       asOf,
-    );
+    ) };
   const owner = await requireOwner();
   const {pool}=owner;
   const merchantId = owner.merchantId;
@@ -50,5 +50,6 @@ export async function ownerReport(version?: string | string[]) {
     occurredAt: s.paid_at.toISOString(),
     recordedAt: s.paid_at.toISOString(),
   }));
-  return readReceipts(merchantId, locations.rows, payments, asOf);
+  const showSetup = payments.length === 0 && !(await pool.query("SELECT 1 FROM sales LIMIT 1")).rowCount;
+  return { showSetup, ...readReceipts(merchantId, locations.rows, payments, asOf) };
 }

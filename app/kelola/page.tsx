@@ -1,6 +1,7 @@
 import { requireOwner } from "../../lib/server/access";
 import { OperationForm } from "../../components/operation-form";
 import { signOut } from "../operations";
+import { SetupGuide } from "./setup-guide";
 import { rupiah } from "../../lib/format";
 
 export const dynamic = "force-dynamic";
@@ -8,11 +9,11 @@ export default async function Manage({ searchParams }: PageProps<"/kelola">) {
   const owner = await requireOwner();
   const {pool}=owner;
   const [branches, products, business] = await Promise.all([
-    pool.query("SELECT * FROM branches ORDER BY slot"),
+    pool.query("SELECT b.*, EXISTS(SELECT 1 FROM staff s WHERE s.branch_id=b.id) AS cashier FROM branches b ORDER BY slot"),
     pool.query(
       "SELECT p.*,b.name AS branch FROM products p JOIN branches b ON b.id=p.branch_id ORDER BY b.slot,p.name",
     ),
-    pool.query("SELECT rights FROM business"),
+    pool.query("SELECT rights, EXISTS(SELECT 1 FROM sales) AS has_sales FROM business"),
   ]);
   const rights = business.rows[0].rights;
   const choose = (
@@ -38,26 +39,14 @@ export default async function Manage({ searchParams }: PageProps<"/kelola">) {
       {(await searchParams).saved === "1" && (
         <p role="status">Perubahan tersimpan.</p>
       )}
+      {!business.rows[0].has_sales && <SetupGuide
+        pool={pool}
+        branch={branches.rows[0]}
+        products={products.rows.filter(p => p.branch_id === branches.rows[0]?.id)}
+        code={owner.code}
+      />}
       <div className="cards">
-        <section className="sheet">
-          <h2>Lisensi {owner.merchantName}</h2><p>Kode usaha untuk kasir: <strong>{owner.code}</strong></p>
-          <p>
-            {rights.plan?.code} · {rights.access_status} ·{" "}
-            {rights.limits.branches ?? 0} cabang ·{" "}
-            {rights.limits.terminals ?? 0} terminal
-          </p>
-          <OperationForm op="sync" button="Sinkronkan lisensi" />
-          <details>
-            <summary>Ganti kode instalasi</summary>
-            <OperationForm op="replace" button="Aktifkan ulang">
-              <label>
-                Kode pengganti
-                <input name="code" required />
-              </label>
-            </OperationForm>
-          </details>
-        </section>
-        <section className="sheet">
+        <section className="sheet" id="cabang">
           <h2>Cabang</h2>
           <ul>
             {branches.rows.map((b) => (
@@ -78,7 +67,7 @@ export default async function Manage({ searchParams }: PageProps<"/kelola">) {
           </OperationForm>
         </section>
         {branches.rowCount! > 0 && (
-          <section className="sheet">
+          <section className="sheet" id="katalog">
             <h2>Katalog &amp; harga</h2>
             <ul>
               {products.rows.map((p) => (
@@ -113,6 +102,24 @@ export default async function Manage({ searchParams }: PageProps<"/kelola">) {
             </OperationForm>
           </section>
         )}
+        <section className="sheet">
+          <h2>Lisensi {owner.merchantName}</h2><p>Kode usaha untuk kasir: <strong>{owner.code}</strong></p>
+          <p>
+            {rights.plan?.code} · {rights.access_status} ·{" "}
+            {rights.limits.branches ?? 0} cabang ·{" "}
+            {rights.limits.terminals ?? 0} terminal
+          </p>
+          <OperationForm op="sync" button="Sinkronkan lisensi" />
+          <details>
+            <summary>Ganti kode instalasi</summary>
+            <OperationForm op="replace" button="Aktifkan ulang">
+              <label>
+                Kode pengganti
+                <input name="code" required />
+              </label>
+            </OperationForm>
+          </details>
+        </section>
       </div>
     </main>
   );

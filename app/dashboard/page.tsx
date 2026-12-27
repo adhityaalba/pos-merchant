@@ -9,6 +9,10 @@ export default async function Dashboard({ searchParams }: PageProps<'/dashboard'
   const report = await ownerReport((await searchParams).asOf)
   const version = encodeURIComponent(report.asOf.toISOString())
   return <main><ReportHeading asOf={report.asOf}/>
+    {report.showSetup && <section className="sheet setup-guide">
+      <h2>Penjualan pertama</h2>
+      <a className="profile-link" href="/kelola">Lanjutkan persiapan toko</a>
+    </section>}
     <section className="overview" aria-label="Ringkasan penerimaan">
       <div className="hero"><div className="hero-label"><Banknote size={19}/>Penerimaan hari ini</div>
         <p className="amount">{rupiah(report.total)}</p>

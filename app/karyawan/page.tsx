@@ -52,6 +52,7 @@ export default async function Employees({
                 op={person ? "employee-edit" : "employee-add"}
                 button={person ? "Simpan profil" : "Buat akun karyawan"}
               >
+                {!person && params.persiapan === "1" && <input type="hidden" name="persiapan" value="1"/>}
                 {person && (
                   <>
                     <input type="hidden" name="staff" value={person.id} />
@@ -106,7 +107,7 @@ export default async function Employees({
                     <label>
                       Cabang tugas
                       <select name="branch" required>
-                        {branches.map((b) => (
+                        {(params.persiapan === "1" ? branches.slice(0, 1) : branches).map((b) => (
                           <option key={b.id} value={b.id}>
                             {b.code} · {b.name}
                           </option>

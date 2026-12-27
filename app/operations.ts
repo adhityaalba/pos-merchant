@@ -33,7 +33,7 @@ export async function operate(_prev: string, form: FormData) {
   const get = (key: string) => form.get(key);
   const owner =
     op !== "login" && op !== "activate" ? await requireOwner() : null;
-  let target = op === "login" ? "/dashboard" : "/kelola?saved=1";
+  let target = op === "login" ? "/dashboard" : op === "activate" ? "/kelola" : "/kelola?saved=1";
   try {
     if (owner && get("merchantId") !== owner.merchantId)
       throw new Problem(
@@ -146,6 +146,8 @@ export async function operate(_prev: string, form: FormData) {
     );
     return "Layanan sementara tidak tersedia.";
   }
+  if ((op === "employee-add" || op === "stock") && get("persiapan") === "1")
+    redirect("/kelola?saved=1");
   if (
     op === "employee-add" ||
     op === "employee-edit" ||

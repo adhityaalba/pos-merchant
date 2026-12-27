@@ -142,3 +142,12 @@ nav { gap:18px; }
 .profile-link { color:var(--teal);text-decoration:underline; }
 .employees th small { overflow-wrap:anywhere; }
 @media(max-width:800px){.merchant-shell{display:block}.merchant-menu{padding:15px 18px}.menu-brand{font-size:19px}.menu-business{margin:3px 0 12px}.merchant-menu nav{display:flex;flex-wrap:wrap;gap:4px}.merchant-menu nav a{padding:7px;font-size:13px}.merchant-menu nav svg{width:15px}}
+
+.setup-guide { margin-bottom:20px; border-top:4px solid var(--teal); }
+.setup-guide ol { padding-left:24px; margin:18px 0; }
+.setup-guide li { padding-left:4px; }
+.setup-guide li[aria-current] { font-weight:700; }
+.setup-guide li a { color:var(--teal); text-decoration:underline; }
+.setup-guide li small { display:inline; margin-left:10px; color:var(--muted); }
+.setup-guide .operation { max-width:375px; }
+.setup-guide .employee-add { margin-top:12px; }

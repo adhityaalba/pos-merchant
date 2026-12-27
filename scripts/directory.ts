@@ -1,15 +1,26 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { directory, seal, unseal } from "../lib/server/directory.ts";
 import { connection, transaction } from "../lib/server/db.ts";
 import { migrate } from "../lib/server/migrations.ts";
 const central = directory();
 try {
-  await central.query(
-    await readFile(
-      new URL("../directory/001_directory.sql", import.meta.url),
-      "utf8",
-    ),
-  );
+  const dir = new URL("../directory/", import.meta.url);
+  await transaction(central, async (db) => {
+    await db.query("SELECT pg_advisory_xact_lock(51687024)");
+    await db.query(
+      "CREATE TABLE IF NOT EXISTS directory_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
+    );
+    const files = (await readdir(dir)).filter((n) => n.endsWith(".sql")).sort();
+    for (const name of files) {
+      const applied = await db.query(
+        "SELECT 1 FROM directory_migrations WHERE name=$1", [name],
+      );
+      if (applied.rowCount) continue;
+      await db.query(await readFile(new URL(name, dir), "utf8"));
+      await db.query("INSERT INTO directory_migrations(name) VALUES ($1)", [name]);
+      console.log("Migrasi direktori", name);
+    }
+  });
   const [cmd, code, expectedId] = process.argv.slice(2);
   if (cmd === "import" || cmd === "reserve") {
     const url = process.env.MERCHANT_DATABASE_URL ?? "";
